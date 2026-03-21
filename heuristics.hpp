@@ -149,13 +149,89 @@ public:
         }
     }
 
-    // --- MIEJSCE NA PRZYSZŁE ALGORYTMY ---
+    // 2-żal - funkcja dla heurystyki podstawowej i ważonej
+    std::vector<int> weightedRegretHeuristicPhaseOne(const Instance& inst, int start_node, bool consider_profit, double weight_regret, double weight_cost) {
+        std::vector<int> cycle = {start_node};
+        std::vector<bool> visited(inst.size, false);
+        visited[start_node] = true;
+
+        // Krok 1: Wybierz najbliższy wierzchołek i stwórz z nim niepełny cykl (tak jak w GC)
+        int best_second = -1;
+        int min_dist = std::numeric_limits<int>::max();
+        for(int i = 0; i < inst.size; ++i) {
+            if(!visited[i] && inst.distance_matrix[start_node][i] < min_dist) {
+                min_dist = inst.distance_matrix[start_node][i];
+                best_second = i;
+            }
+        }
+        cycle.push_back(best_second);
+        visited[best_second] = true;
+
+        // Krok 2: Rozbudowuj cykl, aż odwiedzisz wszystkie wierzchołki
+        while (cycle.size() < inst.size) {
+            int best_node = -1;
+            int best_insert_pos = -1;
+            double max_score = -std::numeric_limits<double>::infinity();
+
+            for (int i = 0; i < inst.size; ++i) {
+                if (!visited[i]) {
+                    double best_cost = std::numeric_limits<double>::infinity();
+                    double second_best_cost = std::numeric_limits<double>::infinity();
+                    int best_pos = -1;
+
+                    // Oceniamy każde możliwe miejsce wstawienia
+                    for (size_t pos = 0; pos < cycle.size(); ++pos) {
+                        int prev = cycle[pos];
+                        int next = cycle[(pos + 1) % cycle.size()];
+                        
+                        double cost = inst.distance_matrix[prev][i] + inst.distance_matrix[i][next] - inst.distance_matrix[prev][next];
+                        
+                        if (consider_profit) {
+                            cost -= inst.profits[i];
+                        }
+
+                        // Aktualizacja najlepszego i drugiego najlepszego kosztu
+                        if (cost < best_cost) {
+                            second_best_cost = best_cost;
+                            best_cost = cost;
+                            best_pos = pos + 1;
+                        } else if (cost < second_best_cost) {
+                            second_best_cost = cost;
+                        }
+                    }
+
+                    if (cycle.size() == 2) {
+                        second_best_cost = best_cost;
+                    }
+
+                    double regret = second_best_cost - best_cost;
+                    
+                    double score = weight_regret * regret - weight_cost * best_cost;
+
+                    if (score > max_score) {
+                        max_score = score;
+                        best_node = i;
+                        best_insert_pos = best_pos;
+                    }
+                }
+            }
+            cycle.insert(cycle.begin() + best_insert_pos, best_node);
+            visited[best_node] = true;
+        }
+        return cycle;
+    }
 
     // 4. Regret Heuristics (2-żal)
-    // std::vector<int> regretHeuristicPhaseOne(...) { ... }
+    std::vector<int> regretHeuristicPhaseOne(const Instance& inst, int start_node, bool consider_profit) {
+        // Zwykły żal: waga żalu = 1.0, waga kosztu = 0.0
+        return weightedRegretHeuristicPhaseOne(inst, start_node, consider_profit, 1.0, 0.0);
+    }
 
     // 5. Ważony 2-żal
-    // std::vector<int> weightedRegretHeuristicPhaseOne(...) { ... }
+    std::vector<int> weightedRegretHeuristicPhaseOne(const Instance& inst, int start_node, bool consider_profit) {
+        // Ważony żal: waga żalu = 1.0, waga kosztu = 1.0 
+        return weightedRegretHeuristicPhaseOne(inst, start_node, consider_profit, 1.0, 1.0);
+    }
 };
 
 #endif

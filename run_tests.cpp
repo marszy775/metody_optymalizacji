@@ -56,8 +56,8 @@ int getPathLength(const Instance& inst, const std::vector<int>& cycle) {
 
 // Przy dodaniu nowych heurystyk tu trzeba dodać kolejne Stats
 struct InstanceResults {
-    Stats phase1_NNa, phase1_NN, phase1_GCa, phase1_GC;
-    Stats phase2_Rand, phase2_NNa, phase2_NN, phase2_GCa, phase2_GC;
+    Stats phase1_NNa, phase1_NN, phase1_GCa, phase1_GC, phase1_Reg2, phase1_WReg2;
+    Stats phase2_Rand, phase2_NNa, phase2_NN, phase2_GCa, phase2_GC, phase2_Reg2, phase2_WReg2;
 };
 
 InstanceResults runAllExperiments(const Instance& inst) {
@@ -97,7 +97,17 @@ InstanceResults runAllExperiments(const Instance& inst) {
         solver.phaseTwo(inst, cycle_GC);
         res.phase2_GC.add(solver.calculateObjective(inst, cycle_GC), cycle_GC);
 
-        // Dodać resztę heurystyk
+        // 2-Regret (2-żal)
+        std::vector<int> cycle_Reg2 = solver.regretHeuristicPhaseOne(inst, start_node, true);
+        res.phase1_Reg2.add(getPathLength(inst, cycle_Reg2), cycle_Reg2);
+        solver.phaseTwo(inst, cycle_Reg2);
+        res.phase2_Reg2.add(solver.calculateObjective(inst, cycle_Reg2), cycle_Reg2);
+
+        // Weighted 2-Regret (Ważony 2-żal)
+        std::vector<int> cycle_WReg2 = solver.weightedRegretHeuristicPhaseOne(inst, start_node, true);
+        res.phase1_WReg2.add(getPathLength(inst, cycle_WReg2), cycle_WReg2);
+        solver.phaseTwo(inst, cycle_WReg2);
+        res.phase2_WReg2.add(solver.calculateObjective(inst, cycle_WReg2), cycle_WReg2);
     }
 
     return res;
@@ -119,6 +129,8 @@ void saveResultsToCSV(const std::string& filename, const InstanceResults& resA, 
     file << "NN" << sep << resA.phase1_NN.toString() << sep << resB.phase1_NN.toString() << "\n";
     file << "GCa" << sep << resA.phase1_GCa.toString() << sep << resB.phase1_GCa.toString() << "\n";
     file << "GC" << sep << resA.phase1_GC.toString() << sep << resB.phase1_GC.toString() << "\n";
+    file << "Reg2" << sep << resA.phase1_Reg2.toString() << sep << resB.phase1_Reg2.toString() << "\n";
+    file << "WReg2" << sep << resA.phase1_WReg2.toString() << sep << resB.phase1_WReg2.toString() << "\n";
     
     file << "\n\n";
 
@@ -130,6 +142,8 @@ void saveResultsToCSV(const std::string& filename, const InstanceResults& resA, 
     file << "NN" << sep << resA.phase2_NN.toString() << sep << resB.phase2_NN.toString() << "\n";
     file << "GCa" << sep << resA.phase2_GCa.toString() << sep << resB.phase2_GCa.toString() << "\n";
     file << "GC" << sep << resA.phase2_GC.toString() << sep << resB.phase2_GC.toString() << "\n";
+    file << "Reg2" << sep << resA.phase2_Reg2.toString() << sep << resB.phase2_Reg2.toString() << "\n";
+    file << "WReg2" << sep << resA.phase2_WReg2.toString() << sep << resB.phase2_WReg2.toString() << "\n";
     
     file << "\n\n";
 
@@ -141,6 +155,8 @@ void saveResultsToCSV(const std::string& filename, const InstanceResults& resA, 
     file << "NN" << sep << resA.phase2_NN.cycleToString() << sep << resB.phase2_NN.cycleToString() << "\n";
     file << "GCa" << sep << resA.phase2_GCa.cycleToString() << sep << resB.phase2_GCa.cycleToString() << "\n";
     file << "GC" << sep << resA.phase2_GC.cycleToString() << sep << resB.phase2_GC.cycleToString() << "\n";
+    file << "Reg2" << sep << resA.phase2_Reg2.cycleToString() << sep << resB.phase2_Reg2.cycleToString() << "\n";
+    file << "WReg2" << sep << resA.phase2_WReg2.cycleToString() << sep << resB.phase2_WReg2.cycleToString() << "\n";
     file.close();
     std::cout << "Zapisano wyniki do pliku: " << filename << std::endl;
 }
