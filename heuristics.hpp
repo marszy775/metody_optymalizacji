@@ -24,7 +24,7 @@ public:
             total_dist += inst.distance_matrix[current][next];
             total_profit += inst.profits[current];
         }
-        return total_dist - total_profit;
+        return total_profit - total_dist;
     }
 
     // Losowe rozwiązanie

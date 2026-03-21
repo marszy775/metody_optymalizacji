@@ -16,11 +16,13 @@ struct Stats {
     std::vector<int> best_cycle;
 
     void add(int val, const std::vector<int>& cycle) {
-        if (val < min_val) {
-            min_val = val;
+        if (val > max_val) {
+            max_val = val;
             best_cycle = cycle;
         }
-        if (val > max_val) max_val = val;
+        if (val < min_val) {
+            min_val = val;
+        }
         sum += val;
         count++;
     }
