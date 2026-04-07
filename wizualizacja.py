@@ -1,106 +1,117 @@
 import matplotlib.pyplot as plt
-import csv
 import os
+import glob
 
-def wczytaj_instancje(nazwa_pliku):
-    """Wczytuje współrzędne X i Y z pliku CSV instancji."""
-    wsp_x = []
-    wsp_y = []
-    
-    with open(nazwa_pliku, 'r') as plik:
-        pierwsza_linia = plik.readline()
-        separator = ';' if ';' in pierwsza_linia else ','
-        plik.seek(0)
-        
-        czytnik = csv.reader(plik, delimiter=separator)
-        for wiersz in czytnik:
-            if not wiersz or wiersz[0].strip() == '':
-                continue
-            try:
-                x = float(wiersz[0])
-                y = float(wiersz[1])
-                wsp_x.append(x)
-                wsp_y.append(y)
-            except ValueError:
-                pass
-                
-    return wsp_x, wsp_y
+# --- USTAWIENIA GENEROWANIA OBRAZÓW ---
+# Zmień tę wartość, aby dostosować rozdzielczość (wagę i wymiary pikselowe) plików PNG.
+# 100-150: Optymalne do wklejania w dokumenty (Word/Google Docs).
+# 300: Wysoka jakość, dobra do druku, ale tworzy bardzo duże pliki.
+IMAGE_DPI = 150
+# --------------------------------------
 
-def wizualizuj_trase(wsp_x, wsp_y, cykl, tytul, sciezka_zapisu):
-    """Rysuje ścieżkę i zapisuje ją do pliku."""
-    if not cykl:
-        print(f"Brak cyklu dla: {tytul}")
+def load_instance(filepath):
+    """Wczytuje współrzędne wierzchołków z pliku instancji (z folderu data/)."""
+    coords = {}
+    try:
+        with open(filepath, 'r') as f:
+            for i, line in enumerate(f):
+                line = line.strip()
+                if not line: continue
+                # Obsługa różnych separatorów
+                parts = line.replace(',', ';').split(';')
+                if len(parts) >= 2:
+                    coords[i] = (int(parts[0]), int(parts[1]))
+    except FileNotFoundError:
+        print(f"Błąd: Nie znaleziono pliku instancji {filepath}")
+    return coords
+
+def load_route(filepath):
+    """Wczytuje kolejność odwiedzania wierzchołków z pliku trasy (z folderu results/)."""
+    try:
+        with open(filepath, 'r') as f:
+            content = f.read().strip()
+            if content:
+                return [int(x) for x in content.split(',')]
+    except FileNotFoundError:
+        print(f"Błąd: Nie znaleziono pliku trasy {filepath}")
+    return []
+
+def plot_route(coords, route, title, output_filepath):
+    """Rysuje trasę i zapisuje ją do pliku PNG."""
+    if not route or not coords:
         return
+
+    x_route = [coords[node][0] for node in route]
+    y_route = [coords[node][1] for node in route]
+    
+    # Domknięcie cyklu (powrót do startu)
+    x_route.append(coords[route[0]][0])
+    y_route.append(coords[route[0]][1])
+
+    # Wszystkie punkty instancji (szare tło)
+    x_all = [coords[n][0] for n in coords]
+    y_all = [coords[n][1] for n in coords]
 
     plt.figure(figsize=(10, 8))
     
-    plt.scatter(wsp_x, wsp_y, c='lightgray', s=30, label='Odrzucone wierzchołki')
+    # Rysowanie punktów
+    plt.scatter(x_all, y_all, c='lightgray', s=30, zorder=1, label='Węzły poza trasą')
+    plt.scatter(x_route, y_route, c='red', s=50, zorder=3, label='Węzły w trasie')
     
-    cykl.append(cykl[0]) 
-    cykl_x = [wsp_x[i] for i in cykl]
-    cykl_y = [wsp_y[i] for i in cykl]
+    # Rysowanie linii trasy
+    plt.plot(x_route, y_route, c='blue', linewidth=2, zorder=2, alpha=0.7)
     
-    plt.plot(cykl_x, cykl_y, c='black', linestyle='-', linewidth=1.5, zorder=1)
-    plt.scatter(cykl_x, cykl_y, c='blue', s=50, zorder=2, label='Odwiedzone wierzchołki')
-    plt.scatter(cykl_x[0], cykl_y[0], c='red', s=80, zorder=3, label='Start')
-    
-    plt.title(tytul, fontsize=14)
-    plt.legend()
-    plt.grid(True, linestyle='--', alpha=0.5)
-    plt.axis('equal')
-    
-    plt.tight_layout()
-    
-    plt.savefig(sciezka_zapisu, dpi=300, bbox_inches='tight')
-    plt.close()
-    print(f"Zapisano: {sciezka_zapisu}")
+    # UWAGA: Usunięto pętlę dodającą podpisy węzłów (plt.text), aby uniknąć bałaganu
+    # i przyspieszyć generowanie wykresu dla dużych instancji.
 
-def wczytaj_i_rysuj_wyniki(plik_wynikow, plik_instancji_a, plik_instancji_b, folder_wyjsciowy):
-    os.makedirs(folder_wyjsciowy, exist_ok=True)
+    plt.title(title, fontsize=14, pad=15)
+    plt.xlabel('X')
+    plt.ylabel('Y')
+    plt.grid(True, linestyle='--', alpha=0.3)
+    plt.legend()
     
-    wsp_x_A, wsp_y_A = wczytaj_instancje(plik_instancji_a)
-    wsp_x_B, wsp_y_B = wczytaj_instancje(plik_instancji_b)
+    # Zapis z użyciem łatwo edytowalnej zmiennej IMAGE_DPI
+    plt.savefig(output_filepath, dpi=IMAGE_DPI, bbox_inches='tight')
+    plt.close()
+    print(f"Wygenerowano wykres: {output_filepath}")
+
+def main():
+    # Upewniamy się, że foldery istnieją
+    if not os.path.exists('data'):
+        print("Błąd: Brak folderu 'data' z instancjami.")
+        return
+    if not os.path.exists('results'):
+        print("Błąd: Brak folderu 'results'. Uruchom najpierw program w C++.")
+        return
+
+    # Skanowanie wszystkich plików z trasami w folderze results/
+    route_files = glob.glob('results/route_*.csv')
     
-    czytamy_cykle = False
-    
-    with open(plik_wynikow, 'r') as plik:
-        czytnik = csv.reader(plik, delimiter=';')
+    if not route_files:
+        print("Nie znaleziono plików z trasami w folderze 'results/'.")
+        return
+
+    for route_path in route_files:
+        # Wyciągamy nazwę pliku, np. "route_A_Rand.csv"
+        filename = os.path.basename(route_path)
         
-        for wiersz in czytnik:
-            if not wiersz: continue
-            
-            if "NAJLEPSZE CYKLE" in wiersz[0]:
-                czytamy_cykle = True
-                continue
-                
-            if czytamy_cykle and len(wiersz) >= 3:
-                algorytm = wiersz[0].strip()
-                if algorytm == "Algorytm": continue
-                
-                nazwa_alg = algorytm.replace(' ', '_')
-                
-                str_cykl_A = wiersz[1].strip()
-                str_cykl_B = wiersz[2].strip()
-                
-                if str_cykl_A:
-                    cykl_A = [int(x) for x in str_cykl_A.split(',')]
-                    sciezka_A = os.path.join(folder_wyjsciowy, f"{nazwa_alg}_TSPA.png")
-                    wizualizuj_trase(wsp_x_A, wsp_y_A, cykl_A, f"{algorytm} - TSPA", sciezka_A)
-                    
-                if str_cykl_B:
-                    cykl_B = [int(x) for x in str_cykl_B.split(',')]
-                    sciezka_B = os.path.join(folder_wyjsciowy, f"{nazwa_alg}_TSPB.png")
-                    wizualizuj_trase(wsp_x_B, wsp_y_B, cykl_B, f"{algorytm} - TSPB", sciezka_B)
+        # Ustalamy, czy to instancja A czy B na podstawie nazwy pliku
+        if '_A_' in filename:
+            inst_path = 'data/TSPA.csv'
+        elif '_B_' in filename:
+            inst_path = 'data/TSPB.csv'
+        else:
+            print(f"Pomijam nierozpoznany plik: {filename}")
+            continue
+
+        coords = load_instance(inst_path)
+        route = load_route(route_path)
+
+        # Generowanie tytułu i ścieżki wyjściowej PNG
+        plot_title = f"Wizualizacja: {filename.replace('.csv', '').replace('route_', '')}"
+        png_path = route_path.replace('.csv', '.png')
+
+        plot_route(coords, route, plot_title, png_path)
 
 if __name__ == "__main__":
-    PLIK_WYNIKOW = "wyniki_eksperymentow.csv"
-    PLIK_INSTANCJI_A = "TSPA.csv"
-    PLIK_INSTANCJI_B = "TSPB.csv"
-    FOLDER_NA_WYKRESY = "wykresy_wizualizacje"
-    
-    print("Rozpoczynam generowanie i zapisywanie wizualizacji...")
-    try:
-        wczytaj_i_rysuj_wyniki(PLIK_WYNIKOW, PLIK_INSTANCJI_A, PLIK_INSTANCJI_B, FOLDER_NA_WYKRESY)
-        print("\nWszystkie wykresy zostały pomyślnie wygenerowane i zapisane w folderze:", FOLDER_NA_WYKRESY)
-    except FileNotFoundError as e:
-        print(f"Błąd: Nie znaleziono pliku. Upewnij się, że pliki CSV są w tym samym folderze. Detale: {e}")
+    main()

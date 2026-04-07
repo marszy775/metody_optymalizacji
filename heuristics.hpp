@@ -6,6 +6,7 @@
 #include <random>
 #include <numeric>
 #include <algorithm>
+#include <limits>
 
 class Heuristics {
 private:
@@ -13,19 +14,6 @@ private:
 
 public:
     Heuristics(int seed = 42) : rng(seed) {}
-
-    int calculateObjective(const Instance& inst, const std::vector<int>& cycle) {
-        if (cycle.empty()) return 0;
-        int total_dist = 0;
-        int total_profit = 0;
-        for (size_t i = 0; i < cycle.size(); ++i) {
-            int current = cycle[i];
-            int next = cycle[(i + 1) % cycle.size()];
-            total_dist += inst.distance_matrix[current][next];
-            total_profit += inst.profits[current];
-        }
-        return total_profit - total_dist;
-    }
 
     // Losowe rozwiązanie
     std::vector<int> randomSolution(const Instance& inst) {
@@ -53,9 +41,7 @@ public:
             for (int i = 0; i < inst.size; ++i) {
                 if (!visited[i]) {
                     double score = inst.distance_matrix[last_node][i];
-                    if (consider_profit) {
-                        score -= inst.profits[i];
-                    }
+                    if (consider_profit) score -= inst.profits[i];
                     if (score < best_score) {
                         best_score = score;
                         best_next = i;
@@ -97,9 +83,7 @@ public:
                         int next = cycle[(pos + 1) % cycle.size()];
                         double score = inst.distance_matrix[prev][i] + inst.distance_matrix[i][next] - inst.distance_matrix[prev][next];
                         
-                        if (consider_profit) {
-                            score -= inst.profits[i];
-                        }
+                        if (consider_profit) score -= inst.profits[i];
 
                         if (score < best_score) {
                             best_score = score;
@@ -143,19 +127,15 @@ public:
                 }
             }
 
-            if (improvement) {
-                cycle.erase(best_it);
-            }
+            if (improvement) cycle.erase(best_it);
         }
     }
 
-    // 2-żal - funkcja dla heurystyki podstawowej i ważonej
     std::vector<int> weightedRegretHeuristicPhaseOne(const Instance& inst, int start_node, bool consider_profit, double weight_regret, double weight_cost) {
         std::vector<int> cycle = {start_node};
         std::vector<bool> visited(inst.size, false);
         visited[start_node] = true;
 
-        // Krok 1: Wybierz najbliższy wierzchołek i stwórz z nim niepełny cykl (tak jak w GC)
         int best_second = -1;
         int min_dist = std::numeric_limits<int>::max();
         for(int i = 0; i < inst.size; ++i) {
@@ -167,7 +147,6 @@ public:
         cycle.push_back(best_second);
         visited[best_second] = true;
 
-        // Krok 2: Rozbudowuj cykl, aż odwiedzisz wszystkie wierzchołki
         while (cycle.size() < inst.size) {
             int best_node = -1;
             int best_insert_pos = -1;
@@ -179,18 +158,12 @@ public:
                     double second_best_cost = std::numeric_limits<double>::infinity();
                     int best_pos = -1;
 
-                    // Oceniamy każde możliwe miejsce wstawienia
                     for (size_t pos = 0; pos < cycle.size(); ++pos) {
                         int prev = cycle[pos];
                         int next = cycle[(pos + 1) % cycle.size()];
-                        
                         double cost = inst.distance_matrix[prev][i] + inst.distance_matrix[i][next] - inst.distance_matrix[prev][next];
-                        
-                        if (consider_profit) {
-                            cost -= inst.profits[i];
-                        }
+                        if (consider_profit) cost -= inst.profits[i];
 
-                        // Aktualizacja najlepszego i drugiego najlepszego kosztu
                         if (cost < best_cost) {
                             second_best_cost = best_cost;
                             best_cost = cost;
@@ -200,12 +173,9 @@ public:
                         }
                     }
 
-                    if (cycle.size() == 2) {
-                        second_best_cost = best_cost;
-                    }
+                    if (cycle.size() == 2) second_best_cost = best_cost;
 
                     double regret = second_best_cost - best_cost;
-                    
                     double score = weight_regret * regret - weight_cost * best_cost;
 
                     if (score > max_score) {
@@ -221,15 +191,11 @@ public:
         return cycle;
     }
 
-    // 4. Regret Heuristics (2-żal)
     std::vector<int> regretHeuristicPhaseOne(const Instance& inst, int start_node, bool consider_profit) {
-        // Zwykły żal: waga żalu = 1.0, waga kosztu = 0.0
         return weightedRegretHeuristicPhaseOne(inst, start_node, consider_profit, 1.0, 0.0);
     }
 
-    // 5. Ważony 2-żal
     std::vector<int> weightedRegretHeuristicPhaseOne(const Instance& inst, int start_node, bool consider_profit) {
-        // Ważony żal: waga żalu = 1.0, waga kosztu = 1.0 
         return weightedRegretHeuristicPhaseOne(inst, start_node, consider_profit, 1.0, 1.0);
     }
 };

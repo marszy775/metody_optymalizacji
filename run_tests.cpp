@@ -1,18 +1,19 @@
 #include "instance.hpp"
 #include "heuristics.hpp"
+#include "solution.hpp"
 #include <iostream>
 #include <fstream>
 #include <limits>
 #include <vector>
 #include <string>
 #include <sstream>
+#include <filesystem>
 
 struct Stats {
     int min_val = std::numeric_limits<int>::max();
     int max_val = std::numeric_limits<int>::min();
     long long sum = 0;
     int count = 0;
-
     std::vector<int> best_cycle;
 
     void add(int val, const std::vector<int>& cycle) {
@@ -20,9 +21,7 @@ struct Stats {
             max_val = val;
             best_cycle = cycle;
         }
-        if (val < min_val) {
-            min_val = val;
-        }
+        if (val < min_val) min_val = val;
         sum += val;
         count++;
     }
@@ -34,19 +33,8 @@ struct Stats {
         snprintf(buffer, sizeof(buffer), "%.2f (%d-%d)", avg, min_val, max_val);
         return std::string(buffer);
     }
-
-    std::string cycleToString() const {
-        if (best_cycle.empty()) return "";
-        std::ostringstream oss;
-        for (size_t i = 0; i < best_cycle.size(); ++i) {
-            oss << best_cycle[i];
-            if (i != best_cycle.size() - 1) oss << ",";
-        }
-        return oss.str();
-    }
 };
 
-// Funkcja pomocnicza do obliczania samej długości ścieżki po I fazie
 int getPathLength(const Instance& inst, const std::vector<int>& cycle) {
     if (cycle.empty()) return 0;
     int dist = 0;
@@ -56,7 +44,6 @@ int getPathLength(const Instance& inst, const std::vector<int>& cycle) {
     return dist;
 }
 
-// Przy dodaniu nowych heurystyk tu trzeba dodać kolejne Stats
 struct InstanceResults {
     Stats phase1_NNa, phase1_NN, phase1_GCa, phase1_GC, phase1_Reg2, phase1_WReg2;
     Stats phase2_Rand, phase2_NNa, phase2_NN, phase2_GCa, phase2_GC, phase2_Reg2, phase2_WReg2;
@@ -65,54 +52,70 @@ struct InstanceResults {
 InstanceResults runAllExperiments(const Instance& inst) {
     InstanceResults res;
     Heuristics solver;
-
     const int NUM_RUNS = 200;
 
     for (int i = 0; i < NUM_RUNS; ++i) {
         int start_node = i % inst.size;
 
         // Losowe rozwiązanie
-        std::vector<int> cycle_Rand = solver.randomSolution(inst);
-        res.phase2_Rand.add(solver.calculateObjective(inst, cycle_Rand), cycle_Rand);
+        std::vector<int> c_Rand = solver.randomSolution(inst);
+        Solution s_Rand(c_Rand, inst, true);
+        res.phase2_Rand.add(s_Rand.objective_value, s_Rand.path);
 
         // NNa
-        std::vector<int> cycle_NNa = solver.nearestNeighborPhaseOne(inst, start_node, false);
-        res.phase1_NNa.add(getPathLength(inst, cycle_NNa), cycle_NNa);
-        solver.phaseTwo(inst, cycle_NNa);
-        res.phase2_NNa.add(solver.calculateObjective(inst, cycle_NNa), cycle_NNa);
+        std::vector<int> c_NNa = solver.nearestNeighborPhaseOne(inst, start_node, false);
+        res.phase1_NNa.add(getPathLength(inst, c_NNa), c_NNa);
+        solver.phaseTwo(inst, c_NNa);
+        Solution s_NNa(c_NNa, inst, true);
+        res.phase2_NNa.add(s_NNa.objective_value, s_NNa.path);
 
         // NN
-        std::vector<int> cycle_NN = solver.nearestNeighborPhaseOne(inst, start_node, true);
-        res.phase1_NN.add(getPathLength(inst, cycle_NN), cycle_NN);
-        solver.phaseTwo(inst, cycle_NN);
-        res.phase2_NN.add(solver.calculateObjective(inst, cycle_NN), cycle_NN);
+        std::vector<int> c_NN = solver.nearestNeighborPhaseOne(inst, start_node, true);
+        res.phase1_NN.add(getPathLength(inst, c_NN), c_NN);
+        solver.phaseTwo(inst, c_NN);
+        Solution s_NN(c_NN, inst, true);
+        res.phase2_NN.add(s_NN.objective_value, s_NN.path);
 
         // GCa
-        std::vector<int> cycle_GCa = solver.greedyCyclePhaseOne(inst, start_node, false);
-        res.phase1_GCa.add(getPathLength(inst, cycle_GCa), cycle_GCa);
-        solver.phaseTwo(inst, cycle_GCa);
-        res.phase2_GCa.add(solver.calculateObjective(inst, cycle_GCa), cycle_GCa);
+        std::vector<int> c_GCa = solver.greedyCyclePhaseOne(inst, start_node, false);
+        res.phase1_GCa.add(getPathLength(inst, c_GCa), c_GCa);
+        solver.phaseTwo(inst, c_GCa);
+        Solution s_GCa(c_GCa, inst, true);
+        res.phase2_GCa.add(s_GCa.objective_value, s_GCa.path);
 
         // GC
-        std::vector<int> cycle_GC = solver.greedyCyclePhaseOne(inst, start_node, true);
-        res.phase1_GC.add(getPathLength(inst, cycle_GC), cycle_GC);
-        solver.phaseTwo(inst, cycle_GC);
-        res.phase2_GC.add(solver.calculateObjective(inst, cycle_GC), cycle_GC);
+        std::vector<int> c_GC = solver.greedyCyclePhaseOne(inst, start_node, true);
+        res.phase1_GC.add(getPathLength(inst, c_GC), c_GC);
+        solver.phaseTwo(inst, c_GC);
+        Solution s_GC(c_GC, inst, true);
+        res.phase2_GC.add(s_GC.objective_value, s_GC.path);
 
-        // 2-Regret (2-żal)
-        std::vector<int> cycle_Reg2 = solver.regretHeuristicPhaseOne(inst, start_node, true);
-        res.phase1_Reg2.add(getPathLength(inst, cycle_Reg2), cycle_Reg2);
-        solver.phaseTwo(inst, cycle_Reg2);
-        res.phase2_Reg2.add(solver.calculateObjective(inst, cycle_Reg2), cycle_Reg2);
+        // Reg2
+        std::vector<int> c_Reg2 = solver.regretHeuristicPhaseOne(inst, start_node, true);
+        res.phase1_Reg2.add(getPathLength(inst, c_Reg2), c_Reg2);
+        solver.phaseTwo(inst, c_Reg2);
+        Solution s_Reg2(c_Reg2, inst, true);
+        res.phase2_Reg2.add(s_Reg2.objective_value, s_Reg2.path);
 
-        // Weighted 2-Regret (Ważony 2-żal)
-        std::vector<int> cycle_WReg2 = solver.weightedRegretHeuristicPhaseOne(inst, start_node, true);
-        res.phase1_WReg2.add(getPathLength(inst, cycle_WReg2), cycle_WReg2);
-        solver.phaseTwo(inst, cycle_WReg2);
-        res.phase2_WReg2.add(solver.calculateObjective(inst, cycle_WReg2), cycle_WReg2);
+        // WReg2
+        std::vector<int> c_WReg2 = solver.weightedRegretHeuristicPhaseOne(inst, start_node, true);
+        res.phase1_WReg2.add(getPathLength(inst, c_WReg2), c_WReg2);
+        solver.phaseTwo(inst, c_WReg2);
+        Solution s_WReg2(c_WReg2, inst, true);
+        res.phase2_WReg2.add(s_WReg2.objective_value, s_WReg2.path);
     }
-
     return res;
+}
+
+// Funkcja pomocnicza do zapisu CSV z trasami (dla Pythona)
+void saveRouteToCSV(const std::string& filename, const std::vector<int>& route) {
+    std::ofstream file(filename);
+    if (!file.is_open()) return;
+    for (size_t i = 0; i < route.size(); ++i) {
+        file << route[i];
+        if (i != route.size() - 1) file << ",";
+    }
+    file.close();
 }
 
 void saveResultsToCSV(const std::string& filename, const InstanceResults& resA, const InstanceResults& resB) {
@@ -136,7 +139,7 @@ void saveResultsToCSV(const std::string& filename, const InstanceResults& resA, 
     
     file << "\n\n";
 
-    // TABELA 2 (statystyki)
+    // TABELA 2 (statystyki po II fazie)
     file << "STATYSTYKI (srednia (min-max))\n";
     file << "Algorytm" << sep << "Instancja A" << sep << "Instancja B\n";
     file << "Losowe rozwiazanie" << sep << resA.phase2_Rand.toString() << sep << resB.phase2_Rand.toString() << "\n";
@@ -147,39 +150,51 @@ void saveResultsToCSV(const std::string& filename, const InstanceResults& resA, 
     file << "Reg2" << sep << resA.phase2_Reg2.toString() << sep << resB.phase2_Reg2.toString() << "\n";
     file << "WReg2" << sep << resA.phase2_WReg2.toString() << sep << resB.phase2_WReg2.toString() << "\n";
     
-    file << "\n\n";
-
-    // TABELA 3 (najlepsze cykle)
-    file << "NAJLEPSZE CYKLE\n";
-    file << "Algorytm" << sep << "Instancja A" << sep << "Instancja B\n";
-    file << "Losowe rozwiazanie" << sep << resA.phase2_Rand.cycleToString() << sep << resB.phase2_Rand.cycleToString() << "\n";
-    file << "NNa" << sep << resA.phase2_NNa.cycleToString() << sep << resB.phase2_NNa.cycleToString() << "\n";
-    file << "NN" << sep << resA.phase2_NN.cycleToString() << sep << resB.phase2_NN.cycleToString() << "\n";
-    file << "GCa" << sep << resA.phase2_GCa.cycleToString() << sep << resB.phase2_GCa.cycleToString() << "\n";
-    file << "GC" << sep << resA.phase2_GC.cycleToString() << sep << resB.phase2_GC.cycleToString() << "\n";
-    file << "Reg2" << sep << resA.phase2_Reg2.cycleToString() << sep << resB.phase2_Reg2.cycleToString() << "\n";
-    file << "WReg2" << sep << resA.phase2_WReg2.cycleToString() << sep << resB.phase2_WReg2.cycleToString() << "\n";
     file.close();
-    std::cout << "Zapisano wyniki do pliku: " << filename << std::endl;
 }
 
 int main() {
     try {
-        Instance instA("TSPA.csv");
-        Instance instB("TSPB.csv");
+        std::filesystem::create_directory("results");
+
+        std::cout << "Wczytywanie instancji..." << std::endl;
+        Instance instA("data/TSPA.csv");
+        Instance instB("data/TSPB.csv");
         
-        std::cout << "Uruchamianie eksperymentow dla Instancji A" << std::endl;
+        std::cout << "Uruchamianie eksperymentow dla Instancji A..." << std::endl;
         InstanceResults resA = runAllExperiments(instA);
 
-        std::cout << "Uruchamianie eksperymentow dla Instancji B" << std::endl;
+        std::cout << "Uruchamianie eksperymentow dla Instancji B..." << std::endl;
         InstanceResults resB = runAllExperiments(instB);
 
-        std::cout << "Generowanie tabel z wynikami..." << std::endl;
-        saveResultsToCSV("wyniki_eksperymentow.csv", resA, resB);
+        std::cout << "Zapisywanie wynikow do results/wyniki_eksperymentow.csv..." << std::endl;
+        saveResultsToCSV("results/wyniki_eksperymentow.csv", resA, resB);
+
+        // Zapis wszystkich najlepszych wektorów dla Pythona
+        std::cout << "Zapis wektorow do katalogu results/ ..." << std::endl;
+        
+        // Instancja A
+        saveRouteToCSV("results/route_A_Rand.csv", resA.phase2_Rand.best_cycle);
+        saveRouteToCSV("results/route_A_NNa.csv", resA.phase2_NNa.best_cycle);
+        saveRouteToCSV("results/route_A_NN.csv", resA.phase2_NN.best_cycle);
+        saveRouteToCSV("results/route_A_GCa.csv", resA.phase2_GCa.best_cycle);
+        saveRouteToCSV("results/route_A_GC.csv", resA.phase2_GC.best_cycle);
+        saveRouteToCSV("results/route_A_Reg2.csv", resA.phase2_Reg2.best_cycle);
+        saveRouteToCSV("results/route_A_WReg2.csv", resA.phase2_WReg2.best_cycle);
+
+        // Instancja B
+        saveRouteToCSV("results/route_B_Rand.csv", resB.phase2_Rand.best_cycle);
+        saveRouteToCSV("results/route_B_NNa.csv", resB.phase2_NNa.best_cycle);
+        saveRouteToCSV("results/route_B_NN.csv", resB.phase2_NN.best_cycle);
+        saveRouteToCSV("results/route_B_GCa.csv", resB.phase2_GCa.best_cycle);
+        saveRouteToCSV("results/route_B_GC.csv", resB.phase2_GC.best_cycle);
+        saveRouteToCSV("results/route_B_Reg2.csv", resB.phase2_Reg2.best_cycle);
+        saveRouteToCSV("results/route_B_WReg2.csv", resB.phase2_WReg2.best_cycle);
+
+        std::cout << "Gotowe! Uruchom skrypt w Pythonie, aby wygenerowac wykresy." << std::endl;
 
     } catch (const std::exception& e) {
         std::cerr << "Blad: " << e.what() << std::endl;
     }
-
     return 0;
 }
