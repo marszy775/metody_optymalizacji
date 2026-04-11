@@ -1,0 +1,11 @@
+WYNIKI LOKALNEGO PRZESZUKIWANIA
+Kombinacja;Instancja A Zysk (srednia (min-max));Instancja A Czas [ms];Instancja B Zysk (srednia (min-max));Instancja B Czas [ms]
+Start Losowy + Steepest + Wezly;-6891.46 (-26657-5258);121.98;2574.95 (-19631-17559);115.222
+Start Losowy + Steepest + Krawedzie;5826.82 (229-7448);71.9773;16708.45 (157-18949);72.927
+Start Losowy + Greedy + Wezly;-11777.92 (-29353-2610);507.289;-2525.95 (-16767-13976);454.389
+Start Losowy + Greedy + Krawedzie;5733.70 (1929-7073);397.167;16968.55 (1410-19001);358.916
+Start Reg2 + Steepest + Wezly;6274.30 (5131-7229);32.1305;18139.73 (17019-19668);22.1006
+Start Reg2 + Steepest + Krawedzie;6336.97 (5315-7229);28.152;18344.05 (17381-19668);20.174
+Start Reg2 + Greedy + Wezly;6249.00 (5095-7206);44.3207;18137.04 (17019-19668);28.0692
+Start Reg2 + Greedy + Krawedzie;6287.46 (5292-7340);39.2215;18288.84 (17199-19668);26.4895
+Random Walk;-150697.31 (-274104--1675);507.289;-139724.30 (-260381--5096);454.389
