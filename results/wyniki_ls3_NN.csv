@@ -1,0 +1,22 @@
+EKSPERYMENT: LICZBA ROZWAZANYCH NAJBLIZSZYCH SASIADOW (k)
+Kombinacja;k;Instancja A Zysk;Instancja A Czas [ms];Instancja B Zysk;Instancja B Czas [ms]
+Start Losowy + Steepest Kandydackie;5;3797.36 (-905-7589);36.3663;14234.72 (157-19016);38.792
+Start Losowy + Steepest Kandydackie;10;5361.13 (193-7579);44.1769;16301.73 (820-18977);48.7822
+Start Losowy + Steepest Kandydackie;15;5208.56 (279-7591);50.3753;15536.72 (286-18879);55.5761
+Start Losowy + Steepest Kandydackie;20;5699.08 (91-7372);67.2968;16610.86 (369-19181);72.937
+Start Losowy + Steepest Kandydackie;25;5663.44 (144-7757);77.5143;16557.29 (232-19012);84.679
+Start Losowy + Steepest LM + Kandydackie;5;1757.78 (-3514-5953);4.61046;13825.94 (157-18885);5.20399
+Start Losowy + Steepest LM + Kandydackie;10;5397.30 (337-7599);5.40347;16345.17 (1460-18991);5.77706
+Start Losowy + Steepest LM + Kandydackie;15;5417.15 (279-7185);5.83879;16212.20 (280-19172);6.59304
+Start Losowy + Steepest LM + Kandydackie;20;5574.48 (91-7243);7.47245;16597.34 (369-19139);8.04558
+Start Losowy + Steepest LM + Kandydackie;25;5651.60 (251-7118);8.54628;16626.14 (251-18896);9.30451
+Start Reg2 + Steepest Kandydackie;5;6271.51 (5262-7186);9.37949;18211.17 (17019-19517);7.25415
+Start Reg2 + Steepest Kandydackie;10;6317.17 (5315-7201);11.0752;18264.03 (17019-19668);8.87992
+Start Reg2 + Steepest Kandydackie;15;6336.83 (5315-7229);13.8509;18311.46 (17098-19668);11.0713
+Start Reg2 + Steepest Kandydackie;20;6336.97 (5315-7229);16.0358;18339.95 (17381-19668);13.0432
+Start Reg2 + Steepest Kandydackie;25;6336.97 (5315-7229);18.2788;18340.73 (17381-19668);15.2637
+Start Reg2 + Steepest LM + Kandydackie;5;6270.18 (5262-7186);1.38682;18201.88 (17019-19517);0.984637
+Start Reg2 + Steepest LM + Kandydackie;10;6310.75 (5315-7201);1.67162;18260.16 (17019-19668);1.2428
+Start Reg2 + Steepest LM + Kandydackie;15;6330.18 (5315-7235);2.0929;18311.58 (17098-19668);1.61173
+Start Reg2 + Steepest LM + Kandydackie;20;6330.66 (5315-7235);2.40519;18340.07 (17381-19668);1.94124
+Start Reg2 + Steepest LM + Kandydackie;25;6330.66 (5315-7235);2.76811;18340.85 (17381-19668);2.2624

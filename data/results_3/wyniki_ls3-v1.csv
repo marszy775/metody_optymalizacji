@@ -1,0 +1,10 @@
+WYNIKI ZADANIA 3
+Kombinacja;Instancja A Zysk;Instancja A Czas [ms];Instancja B Zysk;Instancja B Czas [ms]
+Start Losowy + Steepest Bez Opcji;5826.82 (229-7448);67.3804;16708.45 (157-18949);78.1462
+Start Losowy + Steepest z LM;5802.76 (229-7448);32.7831;16702.85 (157-19012);36.2706
+Start Losowy + Steepest Kandydackie;5786.71 (229-7807);56.7809;16540.83 (157-19230);63.9371
+Start Losowy + Steepest LM + Kandydackie;5786.71 (229-7807);56.6275;16540.83 (157-19230);64.496
+Start Reg2 + Steepest Bez Opcji;6336.97 (5315-7229);25.1133;18344.05 (17381-19668);21.0632
+Start Reg2 + Steepest z LM;6336.97 (5315-7229);6.31843;18344.05 (17381-19668);5.37095
+Start Reg2 + Steepest Kandydackie;6336.97 (5315-7229);17.3015;18326.17 (17199-19668);14.7149
+Start Reg2 + Steepest LM + Kandydackie;6336.97 (5315-7229);17.2065;18326.17 (17199-19668);14.5413
